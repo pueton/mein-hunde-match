@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pawsitive Match - Dein Hunde-Date</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #fdf6e3; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        .option-btn { transition: all 0.2s ease; border: 2px solid #e5e7eb; }
+        .option-btn:hover, .option-btn:focus { border-color: #f59e0b; background-color: #fef3c7; outline: none; transform: scale(1.02); }
+        .progress-glow { box-shadow: 0 0 10px rgba(245, 158, 11, 0.5); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <main id="quiz-card" class="max-w-2xl w-full bg-white p-6 md:p-10 rounded-3xl shadow-2xl border-b-8 border-orange-500" role="main">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-black text-orange-600 mb-2">🐾 Pawsitive Match</h1>
+            <p class="text-gray-600 italic">Finde den Hund, der zu deinem Leben passt – nicht nur zu deinem Instagram-Feed.</p>
+        </header>
+
+        <section id="question-area">
+            <div class="mb-6">
+                <div class="flex justify-between mb-2 text-sm font-bold text-orange-400">
+                    <span>Dein Fortschritt</span>
+                    <span id="progress-text">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 h-3 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-orange-500 h-full w-0 transition-all duration-500 progress-glow"></div>
+                </div>
+            </div>
+            
+            <h2 id="question-text" class="text-2xl font-bold mb-6 text-gray-800">Frage lädt...</h2>
+            <div id="options" class="grid grid-cols-1 gap-3" role="radiogroup">
+                </div>
+        </section>
+
+        <section id="result-area" class="hidden text-center animate-fade-in">
+            <div class="bg-orange-100 inline-block p-4 rounded-full mb-4">
+                <span id="dog-emoji" class="text-6xl" role="img" aria-label="Hunde-Symbol">🐕</span>
+            </div>
+            <h2 class="text-xl font-medium text-gray-500 uppercase tracking-widest">Dein perfektes Match:</h2>
+            <h3 id="breed-name" class="text-4xl font-black text-gray-900 mb-4">Rassenname</h3>
+            
+            <div class="bg-yellow-50 border-2 border-dashed border-orange-300 p-6 rounded-2xl mb-8">
+                <p id="breed-desc" class="text-lg text-gray-700 italic leading-relaxed">Beschreibung...</p>
+            </div>
+
+            <button onclick="location.reload()" class="bg-orange-600 text-white px-10 py-4 rounded-full font-bold text-lg hover:bg-orange-700 shadow-lg transition transform active:scale-95">
+                Test neustarten 🔄
+            </button>
+        </section>
+    </main>
+
+    <script>
+        const questions = [
+            {
+                q: "Thema Nase: Wie steht es um Allergien?",
+                key: "allergy",
+                options: [
+                    { text: "Nase frei! Keine Allergien vorhanden.", val: false },
+                    { text: "Hatschi! Ich brauche einen hypoallergenen Kumpel.", val: true }
+                ]
+            },
+            {
+                q: "Wie viel Action verträgt dein Alltag?",
+                key: "energy",
+                options: [
+                    { text: "Marathon-Level: Wir sind ständig auf Achse.", val: 10 },
+                    { text: "Gemütlich: Ein Spaziergang zum Café ist Sport genug.", val: 2 }
+                ]
+            },
+            {
+                q: "Dein 'Territorium': Wo lebst du?",
+                key: "space",
+                options: [
+                    { text: "Stadtwohnung (eher kompakt).", val: 2 },
+                    { text: "Haus mit Garten oder viel Natur drumherum.", val: 10 }
+                ]
+            },
+            {
+                q: "Deine Hunde-Erfahrung?",
+                key: "experience",
+                options: [
+                    { text: "Blutiger Anfänger (aber motiviert!).", val: "noob" },
+                    { text: "Hundeflüsterer / Erfahrener Halter.", val: "pro" }
+                ]
+            }
+        ];
+
+        let currentStep = 0;
+        let userStats = { allergy: false, energy: 0, space: 0, experience: "noob" };
+
+        function updateUI() {
+            const q = questions[currentStep];
+            document.getElementById('question-text').innerText = q.q;
+            
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+
+            // Progress Update
+            const progPercent = Math.round((currentStep / questions.length) * 100);
+            document.getElementById('progress-bar').style.width = progPercent + "%";
+            document.getElementById('progress-text').innerText = progPercent + "%";
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 bg-white rounded-xl text-left font-semibold text-gray-700 shadow-sm";
+                btn.innerText = opt.text;
+                btn.onclick = () => handleAnswer(q.key, opt.val);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(key, value) {
+            userStats[key] = value;
+            currentStep++;
+
+            if (currentStep < questions.length) {
+                updateUI();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        function showFinalResult() {
+            document.getElementById('question-area').classList.add('hidden');
+            const resultArea = document.getElementById('result-area');
+            resultArea.classList.remove('hidden');
+
+            let final = { name: "", desc: "", emoji: "🐕" };
+
+            // LOGIK-MATRIX
+            if (userStats.allergy) {
+                if (userStats.energy >= 8 && userStats.experience === "pro") {
+                    final.name = "Der Riesenschnauzer";
+                    final.desc = "Ein imposanter Typ mit Bart! Er haart kaum, ist aber kein Schoßhund. Er bewacht dein Haus wie Fort Knox und braucht eine starke Hand. Ein loyaler Bodyguard im Designer-Pelz!";
+                    final.emoji = "🧔🐕";
+                } else {
+                    final.name = "Der Königspudel";
+                    final.desc = "Vergiss die albernen Frisuren: Pudel sind hochintelligent und haaren nicht. Er wird dich beim Joggen begleiten und danach wahrscheinlich deine Steuererklärung machen. Ein Genie auf vier Pfoten!";
+                    final.emoji = "🐩";
+                }
+            } else if (userStats.energy >= 8) {
+                final.name = "Border Collie";
+                final.desc = "Achtung: Dieser Hund hat mehr Energie als ein Atomkraftwerk. Wenn du nicht mit ihm arbeitest, fängt er an, deine Katzen oder die Kinder nach Farben zu sortieren. Perfekt für Adrenalin-Junkies!";
+                final.emoji = "🐕‍🦺";
+            } else if (userStats.space <= 3) {
+                final.name = "Französische Bulldogge";
+                final.desc = "Ein Profi-Couch-Potato. Er liebt kurze Wege zum Kühlschrank und lange Nickerchen. Er schnarcht zwar wie ein Waldarbeiter, aber sein Charme ist unschlagbar. Ideal für deine Wohnung!";
+                final.emoji = "🐶";
+            } else {
+                final.name = "Golden Retriever";
+                final.desc = "Der 'Will-to-Please' in Hundeform. Er liebt jeden, auch Einbrecher (denen er wahrscheinlich den Weg zum Tresor zeigt). Ein treuer Begleiter, der für ein Leckerli fast alles tun würde.";
+                final.emoji = "🐕";
+            }
+
+            document.getElementById('breed-name').innerText = final.name;
+            document.getElementById('breed-desc').innerText = final.desc;
+            document.getElementById('dog-emoji').innerText = final.emoji;
+        }
+
+        // Quiz starten
+        updateUI();
+    </script>
+</body>
+</html>
